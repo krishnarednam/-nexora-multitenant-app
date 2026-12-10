@@ -6,7 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { CompanyLogo } from '@/components/brand/Logos';
 import { Badge, Card, Divider, ListRow, SectionTitle } from '@/components/ui/Bits';
 import { PressableScale } from '@/components/ui/Pressable';
-import { PageHeader } from '@/components/ui/Screen';
+import { PageHeader, Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/States';
 import { T } from '@/components/ui/Text';
@@ -33,7 +33,7 @@ export default function Manage() {
   const openCompany = (id: string, name: string) => router.push({ pathname: '/admin/company', params: { companyId: id, companyName: name } });
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 10 }}>
         <PageHeader overline={session.user.roleName} title="Manage" subtitle={platform ? 'Every company on the platform' : `Administration for ${session.company.name}`} />
@@ -118,7 +118,7 @@ export default function Manage() {
           )}
         </View>
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 

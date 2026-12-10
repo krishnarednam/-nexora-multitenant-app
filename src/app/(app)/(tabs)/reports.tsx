@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Card, SectionTitle } from '@/components/ui/Bits';
-import { PageHeader } from '@/components/ui/Screen';
+import { PageHeader, Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { T } from '@/components/ui/Text';
@@ -22,7 +22,7 @@ export default function Reports() {
   const hasEnrolment = (d?.totals.enrolled ?? 0) > 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 10 }}
@@ -102,7 +102,7 @@ export default function Reports() {
           </View>
         )}
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 

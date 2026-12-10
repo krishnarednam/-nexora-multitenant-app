@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { LinearTransition, FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '@/components/ui/Pressable';
@@ -20,10 +20,16 @@ const ICONS: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionico
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const visible = state.routes.filter((r) => {
     const opts = descriptors[r.key].options as { href?: unknown };
     return opts.href !== null;
   });
+
+  // The active tab shows its label only when there is room for it next to the other icons
+  // (each icon needs 50dp); on narrow phones with many tabs it stays an icon pill.
+  const room = Math.min(width, 420) - 28 - 14 - (visible.length - 1) * 50;
+  const showLabel = room >= 120;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -50,8 +56,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                 layout={LinearTransition.springify().damping(18).stiffness(180)}
                 style={[styles.tab, focused && { backgroundColor: t.colors.primarySoft }]}>
                 <Ionicons name={focused ? on : off} size={22} color={focused ? t.colors.primaryInk : t.colors.textSubtle} />
-                {focused && (
-                  <Animated.View entering={FadeIn.duration(180)}>
+                {focused && showLabel && (
+                  <Animated.View entering={FadeIn.duration(180)} style={{ flexShrink: 1 }}>
                     <T variant="label" color={t.colors.primaryInk} numberOfLines={1}>
                       {label}
                     </T>
@@ -67,7 +73,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14 },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 26, padding: 7, borderWidth: StyleSheet.hairlineWidth, gap: 2 },
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, alignItems: 'center' },
+  bar: { width: '100%', maxWidth: 420, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 26, padding: 7, borderWidth: StyleSheet.hairlineWidth, gap: 2 },
   tab: { height: 48, minWidth: 48, borderRadius: 19, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 13 },
 });

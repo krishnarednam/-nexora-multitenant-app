@@ -87,5 +87,5 @@ export const Input = forwardRef<React.ComponentRef<typeof TextInput>, Props>(fun
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', gap: 10, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 16 },
-  input: { flex: 1, fontSize: 15, minHeight: 50 },
+  input: { flex: 1, minWidth: 0, fontSize: 15, minHeight: 50, outlineWidth: 0 }, // outline: web only; the field border already shows focus
 });

@@ -15,6 +15,7 @@ import { categoryIcon, greeting, money, STATUS_LABEL, TAB_BAR_SPACE } from '@/li
 import { useDashboard } from '@/lib/hooks';
 import { useCan, useFeature, useSession } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Screen } from '@/components/ui/Screen';
 
 type Stat = { label: string; value: number | string; icon: keyof typeof Ionicons.glyphMap; onPress?: () => void };
 
@@ -51,7 +52,7 @@ export default function Home() {
     : [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="light" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
@@ -191,7 +192,7 @@ export default function Home() {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 

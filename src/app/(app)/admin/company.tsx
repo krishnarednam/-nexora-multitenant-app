@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { CompanyLogo } from '@/components/brand/Logos';
 import { Badge, Card, Divider, ListRow, SectionTitle } from '@/components/ui/Bits';
 import { Button } from '@/components/ui/Button';
@@ -84,7 +85,7 @@ export default function CompanySettings() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled" bottomOffset={24}>
         <PageHeader back overline={foreign ? 'Platform · managing' : 'Administration'} title={companyName ?? 'Company settings'} />
         {s.isPending ? (
           <View style={{ paddingHorizontal: 20, gap: 12 }}>
@@ -218,7 +219,7 @@ export default function CompanySettings() {
             )}
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

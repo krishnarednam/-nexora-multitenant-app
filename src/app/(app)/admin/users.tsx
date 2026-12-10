@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Avatar, Badge, Chips, Segmented } from '@/components/ui/Bits';
 import { PressableScale } from '@/components/ui/Pressable';
-import { IconButton, PageHeader } from '@/components/ui/Screen';
+import { IconButton, PageHeader, Screen } from '@/components/ui/Screen';
 import { Sheet } from '@/components/ui/Sheet';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
@@ -39,7 +39,7 @@ export default function Users() {
   const canManage = (u: User) => can('users.manage') && (me.kind === 'platform_admin' || u.role === 'user');
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       <ScrollView refreshControl={<RefreshControl refreshing={users.isRefetching} onRefresh={() => void users.refetch()} tintColor={t.brand.primary} />} contentContainerStyle={{ paddingBottom: 40 }}>
         <PageHeader
@@ -51,7 +51,7 @@ export default function Users() {
         />
         <View style={[styles.search, { backgroundColor: t.colors.card, borderColor: t.colors.border }]}>
           <Ionicons name="search" size={18} color={t.colors.textSubtle} />
-          <TextInput value={search} onChangeText={setSearch} placeholder="Search name or email" placeholderTextColor={t.colors.textSubtle} style={{ flex: 1, height: 48, color: t.colors.text, fontFamily: t.fonts.medium }} />
+          <TextInput value={search} onChangeText={setSearch} placeholder="Search name or email" placeholderTextColor={t.colors.textSubtle} style={{ flex: 1, minWidth: 0, height: 48, color: t.colors.text, fontFamily: t.fonts.medium }} />
         </View>
 
         <View style={{ paddingHorizontal: 20, marginTop: 16 }}>
@@ -96,7 +96,7 @@ export default function Users() {
           onClose={() => setEditing(null)}
         />
       )}
-    </View>
+    </Screen>
   );
 }
 

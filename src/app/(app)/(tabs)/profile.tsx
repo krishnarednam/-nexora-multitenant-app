@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompanyLogo } from '@/components/brand/Logos';
 import { Avatar, Badge, Card, Divider, ListRow } from '@/components/ui/Bits';
 import { Button } from '@/components/ui/Button';
-import { PageHeader } from '@/components/ui/Screen';
+import { PageHeader, Screen } from '@/components/ui/Screen';
 import { T } from '@/components/ui/Text';
 import { TAB_BAR_SPACE } from '@/lib/format';
 import { useSession } from '@/state/session';
@@ -40,7 +40,7 @@ export default function Profile() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 10 }}>
         <PageHeader overline="Account" title="Profile" />
@@ -122,7 +122,7 @@ export default function Profile() {
           </Animated.View>
         </Animated.View>
       </Modal>
-    </View>
+    </Screen>
   );
 }
 

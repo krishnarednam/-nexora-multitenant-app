@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips, Segmented } from '@/components/ui/Bits';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { PageHeader } from '@/components/ui/Screen';
+import { PageHeader, Screen } from '@/components/ui/Screen';
 import { T } from '@/components/ui/Text';
 import { ApiError } from '@/lib/api';
 import { STATUS_LABEL } from '@/lib/format';
@@ -84,7 +84,7 @@ export default function NewItem() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       <KeyboardAwareScrollView bottomOffset={90} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 140 }}>
         <PageHeader back overline={company.name} title={`New ${company.itemLabel.singular.toLowerCase()}`} subtitle={`Saved for ${company.name} only.`} />
@@ -175,7 +175,7 @@ export default function NewItem() {
           <Button title={`Save ${company.itemLabel.singular.toLowerCase()}`} icon="checkmark" size="lg" full onPress={submit} />
         </View>
       </KeyboardStickyView>
-    </View>
+    </Screen>
   );
 }
 

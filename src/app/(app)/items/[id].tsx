@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Badge, Card, Segmented } from '@/components/ui/Bits';
 import { Button } from '@/components/ui/Button';
 import { PressableScale } from '@/components/ui/Pressable';
-import { IconButton } from '@/components/ui/Screen';
+import { IconButton, Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/States';
 import { T } from '@/components/ui/Text';
@@ -68,7 +68,7 @@ export default function ItemDetail() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
         <LinearGradient colors={[t.colors.heroFrom, t.brand.primary, t.colors.heroTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
@@ -243,7 +243,7 @@ export default function ItemDetail() {
           </View>
         )}
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 

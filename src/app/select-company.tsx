@@ -83,7 +83,7 @@ export default function SelectCompany() {
               <Input
                 dark
                 icon="key-outline"
-                placeholder="Company code, e.g. ASTER"
+                placeholder="Company code"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 value={code}
@@ -157,23 +157,23 @@ export default function SelectCompany() {
               <Animated.View key={c.id} entering={FadeInDown.delay(200 + i * 70).duration(450)}>
                 <PressableScale haptic onPress={() => choose(c)} accessibilityRole="button" accessibilityLabel={`Select ${c.name}`} style={styles.companyCard}>
                   <CompanyLogo company={c} size={52} />
-                  <View style={{ flex: 1 }}>
-                    <T variant="subheading" color="#FFFFFF">
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T variant="subheading" color="#FFFFFF" numberOfLines={1}>
                       {c.name}
                     </T>
-                    <T variant="caption" color="rgba(255,255,255,0.55)">
+                    <T variant="caption" color="rgba(255,255,255,0.55)" numberOfLines={1}>
                       {c.industry}
                     </T>
-                    <View style={{ flexDirection: 'row', gap: 5, marginTop: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8 }}>
                       {[c.branding.primary, c.branding.secondary, c.branding.accent].map((col, k) => (
                         <View key={k} style={[styles.swatch, { backgroundColor: col }]} />
                       ))}
+                      <View style={[styles.codePill, { marginLeft: 4 }]}>
+                        <T variant="label" color={GOLD} style={{ fontSize: 10, letterSpacing: 1 }}>
+                          {c.code}
+                        </T>
+                      </View>
                     </View>
-                  </View>
-                  <View style={styles.codePill}>
-                    <T variant="label" color={GOLD} style={{ fontSize: 11, letterSpacing: 1 }}>
-                      {c.code}
-                    </T>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.4)" />
                 </PressableScale>
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
   },
   swatch: { width: 14, height: 14, borderRadius: 5, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  codePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: 'rgba(201,169,110,0.12)' },
+  codePill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(201,169,110,0.12)' },
   skel: { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 6 },
   message: { alignItems: 'center', gap: 8, paddingVertical: 28 },
   retry: { marginTop: 8, backgroundColor: GOLD, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },

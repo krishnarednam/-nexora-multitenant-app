@@ -38,7 +38,7 @@ export default function Employees() {
         <PageHeader back overline={companyName ?? 'Administration'} title="Employees" subtitle={q.data ? `${q.data.data.length} records` : undefined} right={can('employees.manage') ? <IconButton icon="add" tone="primary" label="Add employee" onPress={() => setOpen(true)} /> : undefined} />
         <View style={[styles.search, { backgroundColor: t.colors.card, borderColor: t.colors.border }]}>
           <Ionicons name="search" size={18} color={t.colors.textSubtle} />
-          <TextInput value={search} onChangeText={setSearch} placeholder="Search name, code or designation" placeholderTextColor={t.colors.textSubtle} style={{ flex: 1, height: 48, color: t.colors.text, fontFamily: t.fonts.medium }} />
+          <TextInput value={search} onChangeText={setSearch} placeholder="Search name, code or designation" placeholderTextColor={t.colors.textSubtle} style={{ flex: 1, minWidth: 0, height: 48, color: t.colors.text, fontFamily: t.fonts.medium }} />
         </View>
         <View style={{ paddingHorizontal: 20, marginTop: 16, gap: 10 }}>
           {q.isPending ? (

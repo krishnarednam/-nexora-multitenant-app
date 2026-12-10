@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemCard } from '@/components/ItemCard';
 import { Chips } from '@/components/ui/Bits';
 import { PressableScale } from '@/components/ui/Pressable';
-import { IconButton, PageHeader } from '@/components/ui/Screen';
+import { IconButton, PageHeader, Screen } from '@/components/ui/Screen';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { T } from '@/components/ui/Text';
@@ -108,7 +108,7 @@ export default function Items() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       {list.isPending ? (
         <View>
@@ -156,11 +156,11 @@ export default function Items() {
           }
         />
       )}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingHorizontal: 16, height: 52, borderRadius: 16, borderWidth: 1 },
-  searchInput: { flex: 1, fontSize: 15, height: 50 },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 15, height: 50, outlineWidth: 0 },
 });

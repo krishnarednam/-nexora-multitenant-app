@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { ItemCard } from '@/components/ItemCard';
-import { PageHeader } from '@/components/ui/Screen';
+import { PageHeader, Screen } from '@/components/ui/Screen';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { TAB_BAR_SPACE } from '@/lib/format';
@@ -26,7 +26,7 @@ export default function Wishlist() {
   const header = <PageHeader overline="Saved for later" title="Wishlist" subtitle={items.length ? `${items.length} saved ${label.plural.toLowerCase()}` : undefined} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+    <Screen>
       <StatusBar style="dark" />
       {list.isPending ? (
         <View>
@@ -63,6 +63,6 @@ export default function Wishlist() {
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={t.brand.primary} style={{ margin: 16 }} /> : null}
         />
       )}
-    </View>
+    </Screen>
   );
 }

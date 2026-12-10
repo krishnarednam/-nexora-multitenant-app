@@ -6,9 +6,16 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { PressableScale } from './Pressable';
 import { T } from './Text';
 
+export const CONTENT_MAX_WIDTH = 720;
+
 export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  return <View style={[{ flex: 1, backgroundColor: t.colors.bg }, style]}>{children}</View>;
+  // On tablets / wide windows the content stays a centred, phone-like column instead of stretching.
+  return (
+    <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+      <View style={[{ flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }, style]}>{children}</View>
+    </View>
+  );
 }
 
 /** Large-title page header with optional back button and right action. */
@@ -22,7 +29,7 @@ export function PageHeader({
       <View style={styles.topRow}>
         {back ? (
           <PressableScale
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(app)/(tabs)/index'))}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(app)/(tabs)'))}
             accessibilityRole="button"
             accessibilityLabel="Go back"
             hitSlop={8}
