@@ -8,7 +8,7 @@
     "scheme": "nexora",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.nexora.multitenant",
       "supportsTablet": true
     },
@@ -33,7 +33,7 @@
         {
           "backgroundColor": "#0B0E14",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 96
+          "imageWidth": 120
         }
       ],
       "expo-secure-store",
