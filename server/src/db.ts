@@ -30,6 +30,25 @@ export type Db = pg.PoolClient;
  */
 export type DbScope = { scope: 'tenant' | 'platform' | 'auth'; companyId?: string | null };
 
+/**
+ * One connection runs one query at a time. Handlers may fire several queries with
+ * Promise.all for readability; this queues them in order on the same transaction.
+ */
+function serialized(client: pg.PoolClient): Db {
+  let chain: Promise<unknown> = Promise.resolve();
+  const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      if (prop !== 'query') return Reflect.get(target, prop, receiver);
+      return (...args: unknown[]) => {
+        const run = chain.then(() => query(...args));
+        chain = run.catch(() => undefined);
+        return run;
+      };
+    },
+  });
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -49,7 +68,7 @@ export async function withDb<T>(ctx: DbScope, fn: (db: Db) => Promise<T>): Promi
        select set_config('app.company_id', '${companyId}', true), set_config('app.scope', '${ctx.scope}', true);
        set local role app_api;`,
     );
-    const result = await fn(client);
+    const result = await fn(serialized(client));
     await client.query('commit');
     return result;
   } catch (err) {
