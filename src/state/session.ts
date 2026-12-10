@@ -1,14 +1,20 @@
 import { Image } from 'expo-image';
 import { create } from 'zustand';
-import { ApiError, authApi, setAuthHooks } from '@/lib/api';
+import { api, ApiError, authApi, setAuthHooks } from '@/lib/api';
 import { queryClient } from '@/lib/query';
 import { storage } from '@/lib/storage';
 import type { Company, Session } from '@/lib/types';
 
-type Status = 'booting' | 'ready';
+type Status = 'booting' | 'ready' | 'error';
+
+/** How long the launch screen may wait on the network before showing cached data. */
+const BOOT_NETWORK_WINDOW_MS = 2500;
+const within = (p: Promise<unknown>, ms: number) =>
+  Promise.race([p.catch(() => undefined), new Promise((r) => setTimeout(r, ms))]);
 
 type SessionState = {
   status: Status;
+  bootError: string | null;
   company: Company | null; // remembered company (persists across launches)
   session: Session | null; // signed-in user for that company
   offline: boolean;
@@ -67,19 +73,54 @@ export const useSession = create<SessionState>((set, get) => {
 
   return {
     status: 'booting',
+    bootError: null,
     company: null,
     session: null,
     offline: false,
 
     /**
-     * Instant start: render the cached company + session right away,
-     * then validate the session with the server in the background.
+     * Launch sequence (runs behind the animated launch screen):
+     *  1. Read the remembered company, cached session and refresh token from the device.
+     *  2. Give the network a short window to confirm them:
+     *     - returning user  -> refresh the session (an expired one goes straight to login)
+     *     - company only    -> reload its branding (a deactivated company goes back to the picker)
+     *     - first launch    -> prefetch the company directory for the picker
+     *  3. Whatever is still pending after the window keeps running in the background;
+     *     the app opens with cached data instead of waiting (offline / cold server).
      */
     async boot() {
-      const [company, session, rt] = await Promise.all([storage.getCompany(), storage.getSession(), storage.getRefreshToken()]);
-      const restored = session && rt && company && session.company.id === company.id ? session : null;
-      set({ company, session: restored, status: 'ready' });
-      if (restored) void refresh();
+      set({ status: 'booting', bootError: null });
+      try {
+        const [company, session, rt] = await Promise.all([storage.getCompany(), storage.getSession(), storage.getRefreshToken()]);
+        const restored = session && rt && company && session.company.id === company.id ? session : null;
+        set({ company, session: restored });
+
+        let check: Promise<unknown>;
+        if (restored) {
+          check = refresh();
+        } else if (company) {
+          check = api<{ data: Company }>(`/v1/companies/${encodeURIComponent(company.code)}`, { auth: false, timeoutMs: 15_000 })
+            .then(async (r) => {
+              await storage.setCompany(r.data);
+              if (!get().session) set({ company: r.data });
+            })
+            .catch(async (err) => {
+              if (err instanceof ApiError && err.status === 404) {
+                await storage.clearTenantData();
+                set({ company: null });
+              } else if (err instanceof ApiError && err.isNetwork) set({ offline: true });
+            });
+        } else {
+          check = queryClient.prefetchQuery({
+            queryKey: ['public', 'companies'],
+            queryFn: () => api<{ data: Company[] }>('/v1/companies', { auth: false }).then((r) => r.data),
+          });
+        }
+        await within(check, BOOT_NETWORK_WINDOW_MS);
+        set({ status: 'ready' });
+      } catch {
+        set({ status: 'error', bootError: "We couldn't open your saved workspace on this device." });
+      }
     },
 
     async selectCompany(c) {

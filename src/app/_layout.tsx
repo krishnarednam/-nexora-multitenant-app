@@ -9,19 +9,22 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { LaunchScreen } from '@/components/brand/LaunchScreen';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { queryClient } from '@/lib/query';
 import { useSession } from '@/state/session';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
-SplashScreen.setOptions({ duration: 300, fade: true });
+// The animated LaunchScreen starts identical to the native splash, so a quick cut is invisible.
+SplashScreen.setOptions({ duration: 150, fade: true });
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
@@ -32,18 +35,42 @@ export default function RootLayout() {
   const boot = useSession((s) => s.boot);
   const signedIn = useSession((s) => Boolean(s.session));
   const hasCompany = useSession((s) => Boolean(s.company));
+  const bootError = useSession((s) => s.bootError);
+  const greeting = useSession((s) =>
+    s.session ? `Welcome back, ${s.session.user.name.split(' ')[0]}` : s.company ? `Opening ${s.company.name}` : undefined,
+  );
+  const [launchDone, setLaunchDone] = useState(false);
 
   useEffect(() => {
     void boot();
   }, [boot]);
 
-  const ready = fontsLoaded && status === 'ready';
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready]);
+  // A font failure must never block the app: fall back to the system font.
+  const fontsDone = fontsLoaded || Boolean(fontError);
+  const ready = fontsDone && status === 'ready';
+  const hideNativeSplash = useCallback(() => SplashScreen.hideAsync().catch(() => undefined), []);
+  const onLaunchExited = useCallback(() => setLaunchDone(true), []);
 
-  if (!ready) return null;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#0B0E14' }}>
+      {/* The app mounts underneath while the launch screen is still covering it, so there is no blank frame. */}
+      {ready && <App signedIn={signedIn} hasCompany={hasCompany} />}
+      {!launchDone && (
+        <LaunchScreen
+          done={ready}
+          error={status === 'error' ? bootError : null}
+          message={greeting}
+          fontsReady={fontsLoaded}
+          onRetry={() => void boot()}
+          onLayout={hideNativeSplash}
+          onExited={onLaunchExited}
+        />
+      )}
+    </View>
+  );
+}
 
+function App({ signedIn, hasCompany }: { signedIn: boolean; hasCompany: boolean }) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
