@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#47288A"/>
+      <stop offset="1" stop-color="#1F1042"/>
+    </linearGradient>
+    <linearGradient id="lav" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D9D0FF"/>
+      <stop offset="1" stop-color="#9F8CF0"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="30" fill="url(#bg)"/>
+  <!-- stacked chevrons rising to an apex: Vertex = peak of learning -->
+  <path d="M60 24 L96 62 L82 62 L60 39 L38 62 L24 62 Z" fill="url(#lav)"/>
+  <path d="M60 50 L90 82 L76 82 L60 65 L44 82 L30 82 Z" fill="#C7BBFA" opacity="0.75"/>
+  <path d="M60 76 L84 100 L70 100 L60 90 L50 100 L36 100 Z" fill="#9F8CF0" opacity="0.55"/>
+</svg>

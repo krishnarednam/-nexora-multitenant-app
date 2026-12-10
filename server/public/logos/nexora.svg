@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1C2230"/>
+      <stop offset="1" stop-color="#07090D"/>
+    </linearGradient>
+    <linearGradient id="champ" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3DFB2"/>
+      <stop offset="1" stop-color="#B8925A"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="30" fill="url(#bg)"/>
+  <!-- three connected layers: many organizations, one platform -->
+  <path d="M60 78 L96 62 L60 46 L24 62 Z" fill="#C9A96E" opacity="0.28"/>
+  <path d="M60 68 L96 52 L60 36 L24 52 Z" fill="#C9A96E" opacity="0.5"/>
+  <path d="M60 58 L96 42 L60 26 L24 42 Z" fill="url(#champ)"/>
+  <path d="M24 72 L60 88 L96 72" fill="none" stroke="url(#champ)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
