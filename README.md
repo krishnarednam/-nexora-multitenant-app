@@ -1,56 +1,145 @@
-# Welcome to your Expo app 👋
+# Nexora — multi-tenant white-label mobile app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+One app, many companies. Pick or enter a company, and the app becomes that company:
+its name, logo, colors, item type, tabs and permissions all come from the backend at
+runtime — **no rebuild** to add a company, re-brand it or switch a feature on or off.
 
-## Get started
+- **Mobile:** Expo SDK 58 (React Native 0.88, TypeScript, Expo Router) — Android & iOS
+- **API:** Node.js + Express 5 (TypeScript) — deployed on Render: `https://nexora-api-0o7e.onrender.com`
+- **Database:** Supabase Postgres with Row-Level Security on every table
 
-1. Install dependencies
+> The API runs on Render's free plan and sleeps after ~15 min idle; the first request
+> after that takes ~30–50 s. The app keeps showing cached data while it wakes.
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Demo companies
 
-   ```bash
-   npx expo start
-   ```
+| Code | Company | Brand | Items | What is different |
+|---|---|---|---|---|
+| `ASTER` | Aster Retail | burgundy / champagne | Products | **Wishlist tab**, prices & stock |
+| `NORTH` | Northstar Operations | deep teal / gold | Tasks | **Task assignment** (assignee, due date, priority, status flow) — no wishlist |
+| `VERTEX` | Vertex Learning | indigo / lavender | Courses | **Reports tab** (charts), course level / hours / rating — no wishlist |
 
-In the output, you'll find options to open the app in a
+## Demo accounts
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Test data only (seeded by `server/src/scripts/seed-data.ts`).
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Company | Email | Password | Role |
+|---|---|---|---|
+| ASTER | priya@aster.example | `Aster#Admin26` | User Admin |
+| ASTER | alex@example.com | `Aster#Alex26` | User |
+| ASTER | leo@aster.example | `Aster#Leo26` | User |
+| NORTH | ravi@northstar.example | `North#Admin26` | User Admin |
+| NORTH | alex@example.com | `North#Alex26` | User |
+| NORTH | meera@northstar.example | `North#Meera26` | User |
+| VERTEX | sara@vertex.example | `Vertex#Admin26` | User Admin |
+| VERTEX | john@vertex.example | `Vertex#John26` | User |
+| any | super@nexora.example | `Nexora#Super26` | Super Admin (platform) |
+| any | ops@nexora.example | `Nexora#Ops26` | Organization Admin (platform) |
 
-## Get a fresh project
+`alex@example.com` exists in **both** Aster and Northstar with **different passwords** —
+each password only works in its own company.
 
-When you're ready, run:
+## Roles
 
-```bash
-npm run reset-project
+| Role | Scope | Can |
+|---|---|---|
+| **Super Admin** | all companies | everything, incl. creating companies and platform admins |
+| **Organization Admin** | all companies | manage every company's users, branding, features, items |
+| **User Admin** | own company | manage users, departments, employees, branding, features, all items, audit log |
+| **User** | own company | browse items, add items, edit/delete their own, wishlist (if enabled) |
+
+Permissions are checked **on the server** for every request, and intersected with the
+company's feature flags — hiding a button in the app is only the UI half.
+
+---
+
+## How each requirement is met
+
+| Requirement | Implementation |
+|---|---|
+| Pick a company or enter a code, remembered | `select-company` screen (list + code field); choice stored in SQLite KV, restored instantly on launch |
+| "Switch company" | Profile → Switch company (with confirmation) |
+| Company name, logo, colors without rebuild | `company_branding` table → session payload → runtime theme (`src/theme`), contrast-safe text colors computed on device |
+| Per-company users; same email in two companies | `company_users` unique on `(company_id, email)`, bcrypt hash per row; login is always scoped by company |
+| Stay logged in | 15-min JWT in memory + rotating refresh token in SecureStore (only its hash is stored server-side; reuse of an old token revokes the family) |
+| Items list / detail / add, isolated per company | `/v1/items` — RLS (`app.company_id`) **and** explicit `company_id` filters; client cache keyed by company id |
+| Feature toggles (A has Wishlist, B doesn't, C differs) | `company_features`; tabs and fields hidden in app, endpoints return 403 when off |
+| Switching logs out and clears data | server logout (`reason=switch`), react-query cache cleared, KV + SecureStore cleared, image memory & disk caches cleared |
+| Loading / empty / error states | skeletons, empty states with actions, error states with retry, offline banner, pull-to-refresh |
+| Android & iOS | Expo; APK via EAS (`preview` profile); iOS runs in Expo Go |
+
+## Architecture
+
+```
+Expo app ──HTTPS/JSON──▶ Express API ──pg (TLS)──▶ Supabase Postgres
+  Expo Router            helmet, rate-limit          RLS on every table
+  TanStack Query         zod validation              role app_api (no bypass)
+  Zustand session        JWT + refresh rotation      app.company_id / app.scope
+  SecureStore / SQLite   RBAC + feature cache        audit_logs
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+**Tenant isolation is enforced twice.** Every request runs in a transaction that
+switches to the restricted `app_api` role and sets `app.company_id`; Postgres RLS
+policies then only expose that company's rows. Queries also filter by `company_id`
+explicitly. Integration tests (`server/src/api.test.ts`, 18 tests) prove that one
+company cannot read, edit or wishlist another company's data.
 
-### Other setup steps
+**Fast by design.** One `/v1/me/session` payload carries user, company, branding,
+features and permissions. Lists use keyset pagination and infinite scroll. Every
+screen paints from cache first and refreshes in the background; creates and
+wishlist toggles are optimistic. Role and feature lookups are cached in memory.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Project layout
 
-## Learn more
+```
+src/app/            Expo Router screens (select-company, login, (app)/(tabs), items, admin)
+src/components/     design system (ui/), brand logos, tab bar, item card
+src/lib/            API client, query keys & hooks, storage, formatting
+src/state/          session store (boot, sign in/out, switch company, token refresh)
+src/theme/          runtime theme built from company colors
+server/src/         Express API (routes, auth, rbac, scope, db, services, scripts)
+supabase/migrations SQL schema, reference data (roles, permissions, features), RLS
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Running locally
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+# API
+cd server
+cp .env.example .env        # fill in the Supabase DB password and a JWT secret
+npm install
+npm run db:migrate && npm run db:seed
+npm run dev                 # http://localhost:4000
+npm test                    # 18 integration tests
 
-## Join the community
+# App
+cd ..
+cp .env.example .env        # EXPO_PUBLIC_API_URL (Render URL, or http://<your-LAN-IP>:4000)
+npm install
+npx expo start              # scan the QR code with Expo Go
+```
 
-Join our community of developers creating universal apps.
+Build the Android APK: `npx eas-cli build -p android --profile preview`
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Assumptions
+
+- A company code is public (like a workspace name); it only reveals the brand, never data.
+- Platform admins sign in through any company's login screen; they manage other
+  companies from the admin console without switching the branded company.
+- Switching company always signs out — including admins — so no data from one brand
+  is ever on screen under another.
+- Logos are served by the API as static SVGs; a monogram is shown if one fails to load.
+
+## What I would improve with more time
+
+1. **Logo upload** to Supabase Storage from the admin console (today a URL/preset).
+2. **Offline writes** — queue item creates while offline and sync later.
+3. **Push notifications** for task assignment (Expo Notifications).
+4. **SSO / magic-link login** per company, and 2FA for admins.
+5. **End-to-end tests** (Maestro) for the switch-company flow on both platforms.
+6. **Paid hosting** (no cold starts), CI that runs the API tests on every push, and
+   OTA updates with `eas update`.
+7. **Per-company custom fields** defined from the admin console instead of seeded.
+8. **Dark mode** per brand and full localisation.
