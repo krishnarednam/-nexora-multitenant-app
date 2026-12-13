@@ -46,9 +46,9 @@ each password only works in its own company.
 | Role | Scope | Can |
 |---|---|---|
 | **Super Admin** | all companies | everything, incl. creating companies and platform admins |
-| **Organization Admin** | all companies | manage every company's users, branding, features, items |
-| **User Admin** | own company | manage users, departments, employees, branding, features, all items, audit log |
-| **User** | own company | browse items, add items, edit/delete their own, wishlist (if enabled) |
+| **Organization Admin** | all companies | manage every company's users, branding, features, items; cannot create companies or platform admins |
+| **User Admin** | own company | manage users, departments, employees, all items, company profile (tagline, item names), audit log; branding and features are view-only |
+| **User** | own company | browse items, add items, edit their own or assigned items, wishlist and reports (if enabled) |
 
 Permissions are checked **on the server** for every request, and intersected with the
 company's feature flags — hiding a button in the app is only the UI half.
@@ -63,10 +63,10 @@ company's feature flags — hiding a button in the app is only the UI half.
 | "Switch company" | Profile → Switch company (with confirmation) |
 | Company name, logo, colors without rebuild | `company_branding` table → session payload → runtime theme (`src/theme`), contrast-safe text colors computed on device |
 | Per-company users; same email in two companies | `company_users` unique on `(company_id, email)`, bcrypt hash per row; login is always scoped by company |
-| Stay logged in | 15-min JWT in memory + rotating refresh token in SecureStore (only its hash is stored server-side; reuse of an old token revokes the family) |
+| Stay logged in | 15-min JWT in memory + rotating refresh token in SecureStore (only its hash is stored server-side; reuse of an old token revokes the family, except a short retry window when the reply was lost) |
 | Items list / detail / add, isolated per company | `/v1/items` — RLS (`app.company_id`) **and** explicit `company_id` filters; client cache keyed by company id |
 | Feature toggles (A has Wishlist, B doesn't, C differs) | `company_features`; tabs and fields hidden in app, endpoints return 403 when off |
-| Switching logs out and clears data | server logout (`reason=switch`), react-query cache cleared, KV + SecureStore cleared, image memory & disk caches cleared |
+| Switching logs out and clears data | server logout (`reason=switch`), react-query cache cleared, KV + SecureStore cleared, image memory & disk caches cleared, late replies for the old session ignored |
 | Loading / empty / error states | skeletons, empty states with actions, error states with retry, offline banner, pull-to-refresh |
 | Android & iOS | Expo; APK via EAS (`preview` profile); iOS runs in Expo Go |
 
@@ -83,13 +83,13 @@ Expo app ──HTTPS/JSON──▶ Express API ──pg (TLS)──▶ Supabase 
 **Tenant isolation is enforced twice.** Every request runs in a transaction that
 switches to the restricted `app_api` role and sets `app.company_id`; Postgres RLS
 policies then only expose that company's rows. Queries also filter by `company_id`
-explicitly. Integration tests (`server/src/api.test.ts`, 18 tests) prove that one
+explicitly. Integration tests (`server/src/api.test.ts`, 24 tests) prove that one
 company cannot read, edit or wishlist another company's data.
 
 **Fast by design.** One `/v1/me/session` payload carries user, company, branding,
 features and permissions. Lists use keyset pagination and infinite scroll. Every
-screen paints from cache first and refreshes in the background; creates and
-wishlist toggles are optimistic. Role and feature lookups are cached in memory.
+screen paints from cache first and refreshes in the background; wishlist
+toggles are optimistic, while a new item is confirmed by the server before its form closes. Role and feature lookups are cached in memory.
 
 ## Project layout
 
@@ -112,7 +112,7 @@ cp .env.example .env        # fill in the Supabase DB password and a JWT secret
 npm install
 npm run db:migrate && npm run db:seed
 npm run dev                 # http://localhost:4000
-npm test                    # 18 integration tests
+npm test                    # 24 integration tests (they use the database in server/.env)
 
 # App
 cd ..
