@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from './config.js';
-import type { Db } from './db.js';
+import { withDb, type Db } from './db.js';
 import { forbidden, unauthorized } from './http.js';
 import { effectivePermissions, type RoleKey } from './rbac.js';
 
@@ -27,10 +27,11 @@ declare global {
   }
 }
 
-type AccessClaims = { sub: string; knd: PrincipalKind; cid: string; rol: RoleKey; eml: string; nam: string };
+type AccessClaims = { jti: string; sid: string; sub: string; knd: PrincipalKind; cid: string; eml: string; nam: string };
 
-export function signAccessToken(p: Omit<Principal, 'permissions'>) {
-  const claims: AccessClaims = { sub: p.userId, knd: p.kind, cid: p.companyId, rol: p.role, eml: p.email, nam: p.name };
+/** Every token is unique (`jti`) and tied to one sign-in (`sid`, the refresh token family). */
+export function signAccessToken(p: Omit<Principal, 'permissions'>, sessionId: string) {
+  const claims: AccessClaims = { jti: crypto.randomUUID(), sid: sessionId, sub: p.userId, knd: p.kind, cid: p.companyId, eml: p.email, nam: p.name };
   const token = jwt.sign(claims, config.JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: config.ACCESS_TOKEN_TTL_SECONDS,
@@ -91,6 +92,26 @@ export async function revokeFamily(db: Db, familyId: string) {
   await db.query('update refresh_tokens set revoked_at = now() where family_id = $1 and revoked_at is null', [familyId]);
 }
 
+/**
+ * The user's current role if this sign-in is still open, otherwise undefined. Logout,
+ * deactivation, a password reset and closing a company all revoke the refresh family,
+ * so they also end its access tokens at once instead of when the JWT expires.
+ */
+async function liveRole(c: AccessClaims) {
+  return withDb({ scope: 'auth', companyId: c.cid }, async (db) => {
+    const table = c.knd === 'company_user' ? 'company_users' : 'platform_admins';
+    const { rows } = await db.query(
+      `select u.role_key from ${table} u
+        where u.id = $1 and u.status = 'active'
+          and exists (select 1 from refresh_tokens t
+                       where t.family_id = $2 and t.subject_type = $3 and t.subject_id = u.id and t.company_id = $4
+                         and t.revoked_at is null and t.expires_at > now())`,
+      [c.sub, c.sid, c.knd, c.cid],
+    );
+    return rows[0]?.role_key as RoleKey | undefined;
+  });
+}
+
 /** Verifies the bearer token and attaches the principal with effective permissions. */
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? '';
@@ -106,14 +127,17 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   } catch {
     return next(unauthorized('Your session has expired.'));
   }
+  // Tokens issued before `sid` existed are refused; the app then refreshes by itself.
+  const role = claims.sid ? await liveRole(claims) : undefined;
+  if (!role) return next(unauthorized('Your session has expired.'));
   req.principal = {
     userId: claims.sub,
     kind: claims.knd,
     companyId: claims.cid,
-    role: claims.rol,
+    role,
     email: claims.eml,
     name: claims.nam,
-    permissions: await effectivePermissions(claims.rol, claims.cid),
+    permissions: await effectivePermissions(role, claims.cid),
   };
   next();
 }

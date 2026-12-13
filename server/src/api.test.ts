@@ -159,6 +159,28 @@ describe('bad input gets a clear 400, never a 500', () => {
 });
 
 describe('sessions', () => {
+  it('issues a new JWT for every login, even two in the same second', async () => {
+    const [a, b] = await Promise.all([1, 2].map(() => login('NORTH', 'meera@northstar.example', pw('NORTH', 'meera@northstar.example'))));
+    const [ta, tb] = [a, b].map((r) => r.body.tokens.accessToken as string);
+    expect(ta).not.toBe(tb);
+    const claims = (t: string) => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+    expect(claims(ta).jti).not.toBe(claims(tb).jti);
+    // signing out of one login leaves the other signed in
+    await request(app).post('/v1/auth/logout')
+      .send({ refreshToken: a.body.tokens.refreshToken, companyId: a.body.session.company.id }).expect(204);
+    expect((await request(app).get('/v1/items?limit=1').set(bearer(ta))).status).toBe(401);
+    expect((await request(app).get('/v1/items?limit=1').set(bearer(tb))).status).toBe(200);
+  });
+  it('refuses a JWT that was changed, unsigned or signed with another key', async () => {
+    const [head, payload, sig] = north.token.split('.');
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    const enc = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url');
+    const changed = enc({ ...claims, cid: aster.companyId });
+    const otherKey = crypto.createHmac('sha256', 'x'.repeat(48)).update(`${head}.${payload}`).digest('base64url');
+    for (const t of [`${head}.${changed}.${sig}`, `${enc({ alg: 'none', typ: 'JWT' })}.${payload}.`, `${head}.${payload}.${otherKey}`]) {
+      expect((await request(app).get('/v1/items?limit=1').set(bearer(t))).status).toBe(401);
+    }
+  });
   it('rotates refresh tokens and rejects reuse', async () => {
     const r = await login('ASTER', 'alex@example.com', pw('ASTER', 'alex@example.com'));
     const first = r.body.tokens.refreshToken;
@@ -202,7 +224,11 @@ describe('sessions', () => {
   it('logout revokes the session', async () => {
     const r = await login('VERTEX', 'john@vertex.example', pw('VERTEX', 'john@vertex.example'));
     const body = { refreshToken: r.body.tokens.refreshToken, companyId: r.body.session.company.id };
+    const token = r.body.tokens.accessToken;
+    expect((await request(app).get('/v1/items?limit=1').set(bearer(token))).status).toBe(200);
     await request(app).post('/v1/auth/logout').send(body).expect(204);
+    // the access token dies with the session, not 15 minutes later
+    expect((await request(app).get('/v1/items?limit=1').set(bearer(token))).status).toBe(401);
     expect((await request(app).post('/v1/auth/refresh').send(body)).status).toBe(401);
   });
 });

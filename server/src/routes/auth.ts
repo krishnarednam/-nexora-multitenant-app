@@ -95,7 +95,7 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
 
   // Failed-login audit rows are committed above; the error is raised after commit.
   if ('error' in result) throw result.error;
-  const access = signAccessToken(result.subject);
+  const access = signAccessToken(result.subject, result.refresh.familyId);
   res.json({
     tokens: { accessToken: access.token, accessTokenExpiresAt: access.expiresAt, refreshToken: result.refresh.raw },
     session: result.session,
@@ -135,7 +135,7 @@ authRouter.post('/refresh', async (req, res) => {
     };
   });
   if ('error' in result) throw result.error;
-  const access = signAccessToken(result.subject);
+  const access = signAccessToken(result.subject, result.refresh.familyId);
   res.json({
     tokens: { accessToken: access.token, accessTokenExpiresAt: access.expiresAt, refreshToken: result.refresh.raw },
     session: result.session,

@@ -63,7 +63,7 @@ company's feature flags — hiding a button in the app is only the UI half.
 | "Switch company" | Profile → Switch company (with confirmation) |
 | Company name, logo, colors without rebuild | `company_branding` table → session payload → runtime theme (`src/theme`), contrast-safe text colors computed on device |
 | Per-company users; same email in two companies | `company_users` unique on `(company_id, email)`, bcrypt hash per row; login is always scoped by company |
-| Stay logged in | 15-min JWT in memory + rotating refresh token in SecureStore (only its hash is stored server-side; reuse of an old token revokes the family, except a short retry window when the reply was lost) |
+| Stay logged in | 15-min JWT in memory (unique per sign-in, refused as soon as that sign-in is logged out or the account is deactivated) + rotating refresh token in SecureStore (only its hash is stored server-side; reuse of an old token revokes the family, except a short retry window when the reply was lost) |
 | Items list / detail / add, isolated per company | `/v1/items` — RLS (`app.company_id`) **and** explicit `company_id` filters; client cache keyed by company id |
 | Feature toggles (A has Wishlist, B doesn't, C differs) | `company_features`; tabs and fields hidden in app, endpoints return 403 when off |
 | Switching logs out and clears data | server logout (`reason=switch`), react-query cache cleared, KV + SecureStore cleared, image memory & disk caches cleared, late replies for the old session ignored |
@@ -83,7 +83,7 @@ Expo app ──HTTPS/JSON──▶ Express API ──pg (TLS)──▶ Supabase 
 **Tenant isolation is enforced twice.** Every request runs in a transaction that
 switches to the restricted `app_api` role and sets `app.company_id`; Postgres RLS
 policies then only expose that company's rows. Queries also filter by `company_id`
-explicitly. Integration tests (`server/src/api.test.ts`, 24 tests) prove that one
+explicitly. Integration tests (`server/src/api.test.ts`, 26 tests) prove that one
 company cannot read, edit or wishlist another company's data.
 
 **Fast by design.** One `/v1/me/session` payload carries user, company, branding,
@@ -112,7 +112,7 @@ cp .env.example .env        # fill in the Supabase DB password and a JWT secret
 npm install
 npm run db:migrate && npm run db:seed
 npm run dev                 # http://localhost:4000
-npm test                    # 24 integration tests (they use the database in server/.env)
+npm test                    # 26 integration tests (they use the database in server/.env)
 
 # App
 cd ..
