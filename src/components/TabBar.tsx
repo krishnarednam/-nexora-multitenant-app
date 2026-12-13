@@ -21,10 +21,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const visible = state.routes.filter((r) => {
-    const opts = descriptors[r.key].options as { href?: unknown };
-    return opts.href !== null;
-  });
+  const visible = state.routes.filter((r) => !descriptors[r.key]?.options.hidden);
 
   // The active tab shows its label only when there is room for it next to the other icons
   // (each icon needs 50dp); on narrow phones with many tabs it stays an icon pill.

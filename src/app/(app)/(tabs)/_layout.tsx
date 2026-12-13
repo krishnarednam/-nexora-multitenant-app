@@ -16,9 +16,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="items" options={{ title: itemsLabel }} />
       {/* Feature tabs exist only for companies that have the feature switched on. */}
-      <Tabs.Screen name="wishlist" options={{ title: 'Wishlist', href: wishlist ? undefined : null }} />
-      <Tabs.Screen name="reports" options={{ title: 'Reports', href: reports ? undefined : null }} />
-      <Tabs.Screen name="manage" options={{ title: 'Manage', href: manage ? undefined : null }} />
+      <Tabs.Screen name="wishlist" options={{ title: 'Wishlist', hidden: !wishlist }} />
+      <Tabs.Screen name="reports" options={{ title: 'Reports', hidden: !reports }} />
+      <Tabs.Screen name="manage" options={{ title: 'Manage', hidden: !manage }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
