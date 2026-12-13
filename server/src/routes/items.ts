@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { requirePerm } from '../auth.js';
 import { withDb, type Db } from '../db.js';
-import { badRequest, decodeCursor, encodeCursor, forbidden, notFound, parse } from '../http.js';
+import { badRequest, DateOnly, decodeCursor, encodeCursor, forbidden, notFound, parse } from '../http.js';
 import { getCompanyFeatures } from '../rbac.js';
 import { tenant } from '../scope.js';
 import { audit, auditBy } from '../services/audit.js';
@@ -136,7 +136,7 @@ const ItemBody = z.object({
   priority: z.enum(['low', 'medium', 'high']).optional().nullable(),
   price: z.coerce.number().min(0).max(10_000_000).optional().nullable(),
   stock: z.coerce.number().int().min(0).max(1_000_000).optional().nullable(),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.').optional().nullable(),
+  dueDate: DateOnly.optional().nullable(),
   assigneeId: z.string().uuid().optional().nullable(),
   attributes: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
 });

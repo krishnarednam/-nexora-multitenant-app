@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import {
-  findRefreshToken, issueRefreshToken, revokeFamily, signAccessToken, type PrincipalKind,
+  claimLostRotation, findRefreshToken, issueRefreshToken, revokeFamily, signAccessToken, type PrincipalKind,
 } from '../auth.js';
 import { withDb } from '../db.js';
 import { HttpError, parse, unauthorized } from '../http.js';
@@ -113,7 +113,7 @@ authRouter.post('/refresh', async (req, res) => {
   const result = await withDb({ scope: 'auth', companyId: body.companyId }, async (db) => {
     const rt = await findRefreshToken(db, body.refreshToken, body.companyId);
     if (!rt) return { error: unauthorized() };
-    if (rt.revoked_at) {
+    if (rt.revoked_at && !(await claimLostRotation(db, rt))) {
       // A rotated token was used again: likely stolen. Revoke the whole family.
       await revokeFamily(db, rt.family_id);
       return { error: unauthorized() };
@@ -127,7 +127,7 @@ authRouter.post('/refresh', async (req, res) => {
       return { error: unauthorized('Your account or company is no longer active.') };
     }
     const next = await issueRefreshToken(db, base, rt.family_id);
-    await db.query('update refresh_tokens set revoked_at = now(), replaced_by = $2 where id = $1', [rt.id, next.id]);
+    await db.query('update refresh_tokens set revoked_at = coalesce(revoked_at, now()), replaced_by = $2 where id = $1', [rt.id, next.id]);
     return {
       session,
       refresh: next,

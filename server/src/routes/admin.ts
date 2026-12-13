@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { isPlatform, requirePerm, type Principal } from '../auth.js';
 import { withDb } from '../db.js';
-import { badRequest, decodeCursor, encodeCursor, forbidden, notFound, parse } from '../http.js';
+import { badRequest, DateOnly, decodeCursor, encodeCursor, forbidden, notFound, parse } from '../http.js';
 import { getRbac, invalidateCompanyFeatures } from '../rbac.js';
 import { tenant } from '../scope.js';
 import { audit, auditBy } from '../services/audit.js';
@@ -197,7 +197,7 @@ const EmployeeBody = z.object({
   email: z.string().trim().toLowerCase().email().optional().nullable(),
   designation: z.string().trim().max(80).optional().nullable(),
   departmentId: z.string().uuid().optional().nullable(),
-  joinedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  joinedOn: DateOnly.optional().nullable(),
   status: z.enum(['active', 'inactive']).optional(),
 });
 
@@ -331,7 +331,7 @@ adminRouter.patch('/company/features', requirePerm('company.features.update'), a
 // ---------------------------------------------------------------- audit log
 adminRouter.get('/audit', requirePerm('audit.read'), async (req, res) => {
   const q = parse(z.object({ cursor: z.string().optional(), limit: z.coerce.number().int().min(1).max(50).default(30) }), req.query);
-  const cursor = decodeCursor(q.cursor);
+  const cursor = decodeCursor(q.cursor, /^\d{1,18}$/);
   const rows = await withDb(tenant(req), async (db) => {
     const params: unknown[] = [req.companyId, q.limit + 1];
     let where = 'company_id = $1';

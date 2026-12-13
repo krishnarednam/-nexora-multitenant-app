@@ -57,16 +57,34 @@ export async function issueRefreshToken(
   return { raw, id: rows[0].id as string, familyId };
 }
 
+/** Locks the row, so two requests with the same token are handled one after the other. */
 export async function findRefreshToken(db: Db, raw: string, companyId: string) {
   const { rows } = await db.query(
-    `select id, family_id, subject_type, subject_id, company_id, expires_at, revoked_at
-       from refresh_tokens where token_hash = $1 and company_id = $2`,
+    `select id, family_id, subject_type, subject_id, company_id, expires_at, revoked_at, replaced_by
+       from refresh_tokens where token_hash = $1 and company_id = $2 for update`,
     [sha256(raw), companyId],
   );
   return rows[0] as
     | { id: string; family_id: string; subject_type: PrincipalKind; subject_id: string; company_id: string;
-        expires_at: Date; revoked_at: Date | null }
+        expires_at: Date; revoked_at: Date | null; replaced_by: string | null }
     | undefined;
+}
+
+/**
+ * A rotated token seen again is normally theft. The harmless case is a lost reply: the
+ * phone never received the replacement and retries. That is accepted only for a short
+ * time and only while the replacement is still unused; the unused one is retired.
+ */
+export async function claimLostRotation(db: Db, rt: { id: string; replaced_by: string | null }) {
+  if (!rt.replaced_by) return false;
+  const { rowCount } = await db.query(
+    `update refresh_tokens next set revoked_at = now()
+       from refresh_tokens old
+      where old.id = $1 and next.id = $2 and next.revoked_at is null
+        and old.revoked_at > now() - ($3 || ' seconds')::interval`,
+    [rt.id, rt.replaced_by, config.REFRESH_RETRY_GRACE_SECONDS],
+  );
+  return rowCount === 1;
 }
 
 export async function revokeFamily(db: Db, familyId: string) {

@@ -1,5 +1,6 @@
 // Integration tests against the seeded database (npm run db:seed first).
 // They prove the assessment's isolation rules, not just happy paths.
+import crypto from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
@@ -132,6 +133,31 @@ describe('roles', () => {
   });
 });
 
+describe('bad input gets a clear 400, never a 500', () => {
+  const zero = '00000000-0000-4000-8000-000000000000';
+  const post = (body: object) => request(app).post('/v1/items').set(bearer(north.token)).send({ title: 'Never saved', ...body });
+  it('rejects a date that does not exist', async () => {
+    const r = await post({ dueDate: '2026-02-31' });
+    expect(r.status).toBe(400);
+    expect(r.body.error.details.fields.dueDate).toMatch(/real date/);
+  });
+  it('rejects an unknown category and names the field', async () => {
+    const r = await post({ categoryId: zero });
+    expect(r.status).toBe(400);
+    expect(r.body.error.details.fields.categoryId).toBeTruthy();
+  });
+  it('rejects an unknown assignee and names the field', async () => {
+    const admin = await login('NORTH', 'ravi@northstar.example', pw('NORTH', 'ravi@northstar.example'));
+    const r = await request(app).post('/v1/items').set(bearer(admin.body.tokens.accessToken)).send({ title: 'Never saved', assigneeId: zero });
+    expect(r.status).toBe(400);
+    expect(r.body.error.details.fields.assigneeId).toBeTruthy();
+  });
+  it('rejects a malformed cursor', async () => {
+    const cursor = Buffer.from('2026-01-01T00:00:00Z|nope').toString('base64url');
+    expect((await request(app).get(`/v1/items?cursor=${cursor}`).set(bearer(north.token))).status).toBe(400);
+  });
+});
+
 describe('sessions', () => {
   it('rotates refresh tokens and rejects reuse', async () => {
     const r = await login('ASTER', 'alex@example.com', pw('ASTER', 'alex@example.com'));
@@ -139,10 +165,35 @@ describe('sessions', () => {
     const companyId = r.body.session.company.id;
     const rotated = await request(app).post('/v1/auth/refresh').send({ refreshToken: first, companyId });
     expect(rotated.status).toBe(200);
-    // replaying the old token is refused and kills the family
+    const next = await request(app).post('/v1/auth/refresh').send({ refreshToken: rotated.body.tokens.refreshToken, companyId });
+    expect(next.status).toBe(200);
+    // the replacement was used, so replaying the old token is theft: refused, and the family dies
     expect((await request(app).post('/v1/auth/refresh').send({ refreshToken: first, companyId })).status).toBe(401);
     expect((await request(app).post('/v1/auth/refresh')
-      .send({ refreshToken: rotated.body.tokens.refreshToken, companyId })).status).toBe(401);
+      .send({ refreshToken: next.body.tokens.refreshToken, companyId })).status).toBe(401);
+  });
+  it('survives a lost refresh reply, but only for a short time', async () => {
+    const r = await login('ASTER', 'alex@example.com', pw('ASTER', 'alex@example.com'));
+    const companyId = r.body.session.company.id;
+    const refresh = (refreshToken: string) => request(app).post('/v1/auth/refresh').send({ refreshToken, companyId });
+    const first = r.body.tokens.refreshToken;
+    expect((await refresh(first)).status).toBe(200); // pretend this reply never arrived
+    const retry = await refresh(first);
+    expect(retry.status).toBe(200);
+    const second = retry.body.tokens.refreshToken;
+    expect((await refresh(second)).status).toBe(200);
+    // same situation, but long after the rotation
+    const hash = crypto.createHash('sha256').update(second).digest('hex');
+    await pool.query(`update refresh_tokens set revoked_at = now() - interval '1 hour' where token_hash = $1`, [hash]);
+    expect((await refresh(second)).status).toBe(401);
+  });
+  it('a logged-out token cannot be revived through the retry window', async () => {
+    const r = await login('ASTER', 'alex@example.com', pw('ASTER', 'alex@example.com'));
+    const companyId = r.body.session.company.id;
+    const first = r.body.tokens.refreshToken;
+    const rotated = await request(app).post('/v1/auth/refresh').send({ refreshToken: first, companyId });
+    await request(app).post('/v1/auth/logout').send({ refreshToken: rotated.body.tokens.refreshToken, companyId }).expect(204);
+    expect((await request(app).post('/v1/auth/refresh').send({ refreshToken: first, companyId })).status).toBe(401);
   });
   it('a refresh token cannot be used with another company id', async () => {
     const r = await request(app).post('/v1/auth/refresh').send({ refreshToken: aster.refresh, companyId: north.companyId });

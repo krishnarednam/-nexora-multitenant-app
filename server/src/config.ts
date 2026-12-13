@@ -13,6 +13,8 @@ const Env = z.object({
   JWT_SECRET: z.string().min(32),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().default(15 * 60),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(30),
+  // How long a just-rotated refresh token may be retried when its reply never reached the phone.
+  REFRESH_RETRY_GRACE_SECONDS: z.coerce.number().default(120),
   CORS_ORIGINS: z.string().default('*'),
   PUBLIC_BASE_URL: z.string().optional(),
 });
