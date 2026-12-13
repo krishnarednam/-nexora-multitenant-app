@@ -50,6 +50,8 @@ each password only works in its own company.
 | **User Admin** | own company | manage users, departments, employees, all items, company profile (tagline, item names), audit log; branding and features are view-only |
 | **User** | own company | browse items, add items, edit their own or assigned items, wishlist and reports (if enabled) |
 
+Platform admins have no wishlist: it is a personal list for company users.
+
 Permissions are checked **on the server** for every request, and intersected with the
 company's feature flags — hiding a button in the app is only the UI half.
 
@@ -68,7 +70,23 @@ company's feature flags — hiding a button in the app is only the UI half.
 | Feature toggles (A has Wishlist, B doesn't, C differs) | `company_features`; tabs and fields hidden in app, endpoints return 403 when off |
 | Switching logs out and clears data | server logout (`reason=switch`), react-query cache cleared, KV + SecureStore cleared, image memory & disk caches cleared, late replies for the old session ignored |
 | Loading / empty / error states | skeletons, empty states with actions, error states with retry, offline banner, pull-to-refresh |
-| Android & iOS | Expo; APK via EAS (`preview` profile); iOS runs in Expo Go |
+| Android & iOS | One Expo codebase; APK via EAS (`preview` profile); the iOS bundle builds and can be opened in Expo Go |
+
+## Main technologies
+
+| Part | Used for |
+|---|---|
+| TypeScript 6 (app) / 7 (API) | all code |
+| Expo SDK 58.1, React Native 0.88, React 19.3 | Android and iOS app |
+| Expo Router 58.1 | screens, tabs and login guards |
+| Zustand 5 | session and selected company |
+| TanStack Query 5 | server data: loading, caching, infinite scroll |
+| Built-in `fetch` with a small wrapper (`src/lib/api.ts`) | API calls, timeouts, automatic token refresh |
+| SecureStore / SQLite key-value store | refresh token / remembered company and session |
+| FlashList 2, Reanimated 4, Keyboard Controller | lists, animations, forms |
+| Express 5, Zod 4, jsonwebtoken, bcryptjs, Helmet | API, validation and login security |
+| PostgreSQL (Supabase) with Row-Level Security | data and tenant isolation |
+| Vitest + Supertest | API integration tests |
 
 ## Architecture
 
@@ -123,6 +141,8 @@ npx expo start              # scan the QR code with Expo Go
 
 Build the Android APK: `npx eas-cli build -p android --profile preview`
 
+Deploy the API: in the Render dashboard, open `nexora-api` → Manual Deploy → Deploy latest commit.
+
 ## Assumptions
 
 - A company code is public (like a workspace name); it only reveals the brand, never data.
@@ -134,7 +154,7 @@ Build the Android APK: `npx eas-cli build -p android --profile preview`
 
 ## What I would improve with more time
 
-1. **Logo upload** to Supabase Storage from the admin console (today a URL/preset).
+1. **Logo upload** to Supabase Storage from the admin console (today a logo URL is set through the API).
 2. **Offline writes** — queue item creates while offline and sync later.
 3. **Push notifications** for task assignment (Expo Notifications).
 4. **SSO / magic-link login** per company, and 2FA for admins.
@@ -143,3 +163,5 @@ Build the Android APK: `npx eas-cli build -p android --profile preview`
    OTA updates with `eas update`.
 7. **Per-company custom fields** defined from the admin console instead of seeded.
 8. **Dark mode** per brand and full localisation.
+9. **Full edit forms** for items and employees in the app (the API supports this; today the
+   app changes a task's status and assignee).
