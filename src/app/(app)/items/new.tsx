@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { PageHeader, Screen } from '@/components/ui/Screen';
 import { T } from '@/components/ui/Text';
 import { ApiError } from '@/lib/api';
-import { STATUS_LABEL } from '@/lib/format';
+import { isRealDate, STATUS_LABEL } from '@/lib/format';
 import { useCreateItem, useItemMeta, type ItemInput } from '@/lib/hooks';
 import { useCan, useFeature, useSession } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -26,7 +26,15 @@ export default function NewItem() {
   const tasks = useFeature('task_assignment');
   const pricing = useFeature('item_pricing');
   const meta = useItemMeta();
-  const create = useCreateItem();
+  const navigation = useNavigation();
+  const create = useCreateItem({
+    onError: (e) => {
+      const message = e instanceof ApiError ? e.message : 'Please try again.';
+      setErrors({ ...(e instanceof ApiError ? e.fields : undefined), form: message });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      Alert.alert(`Couldn't save ${company.itemLabel.singular.toLowerCase()}`, message);
+    },
+  });
   const courses = company.itemLabel.singular.toLowerCase() === 'course';
 
   const [title, setTitle] = useState('');
@@ -47,7 +55,7 @@ export default function NewItem() {
     if (title.trim().length < 2) e.title = 'At least 2 characters.';
     if (pricing && price && Number.isNaN(Number(price))) e.price = 'Enter a number.';
     if (pricing && stock && !/^\d+$/.test(stock)) e.stock = 'Whole number.';
-    if (tasks && due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) e.dueDate = 'Use YYYY-MM-DD.';
+    if (tasks && due && !isRealDate(due)) e.dueDate = 'Use a real date as YYYY-MM-DD.';
     if (courses && hours && Number.isNaN(Number(hours))) e.hours = 'Enter a number.';
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -75,12 +83,13 @@ export default function NewItem() {
     }
     if (courses) input.attributes = { level, hours: hours ? Number(hours) : 0, enrolled: 0, rating: 0 };
 
-    // Optimistic: the item shows in the list right away; we return immediately.
+    // The form stays open until the server confirms, so a failed save keeps what was typed.
     create.mutate(input, {
-      onSuccess: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined),
-      onError: (e) => Alert.alert(`Couldn't save ${company.itemLabel.singular.toLowerCase()}`, e instanceof ApiError ? e.message : 'Please try again.'),
+      onSuccess: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+        if (navigation.isFocused()) router.back();
+      },
     });
-    router.back();
   };
 
   return (
@@ -172,7 +181,12 @@ export default function NewItem() {
 
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: t.colors.bg, borderTopColor: t.colors.border }]}>
-          <Button title={`Save ${company.itemLabel.singular.toLowerCase()}`} icon="checkmark" size="lg" full onPress={submit} />
+          {errors.form && (
+            <T variant="caption" tone="danger" align="center" style={{ marginBottom: 8 }} accessibilityRole="alert">
+              {errors.form}
+            </T>
+          )}
+          <Button title={`Save ${company.itemLabel.singular.toLowerCase()}`} icon="checkmark" size="lg" full loading={create.isPending} onPress={submit} />
         </View>
       </KeyboardStickyView>
     </Screen>

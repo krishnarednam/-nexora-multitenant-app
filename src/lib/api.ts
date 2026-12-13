@@ -17,7 +17,7 @@ export class ApiError extends Error {
 
 type AuthHooks = {
   getAccessToken: () => string | null;
-  /** Called on 401: should refresh and return a new access token, or null when signed out. */
+  /** Called on 401: should refresh and return a new access token, or null when signed out. Throws when the server is unreachable. */
   refresh: () => Promise<string | null>;
 };
 
@@ -87,11 +87,15 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
 
 export type AuthResponse = { tokens: Tokens; session: Session };
 
+// The free API host can take up to a minute to wake. Giving up sooner would drop the
+// reply to a request the server still completes (for refresh: the new token).
+const WAKE_TIMEOUT_MS = 60_000;
+
 export const authApi = {
   login: (companyCode: string, email: string, password: string) =>
-    api<AuthResponse>('/v1/auth/login', { method: 'POST', body: { companyCode, email, password }, auth: false }),
+    api<AuthResponse>('/v1/auth/login', { method: 'POST', body: { companyCode, email, password }, auth: false, timeoutMs: WAKE_TIMEOUT_MS }),
   refresh: (refreshToken: string, companyId: string) =>
-    api<AuthResponse>('/v1/auth/refresh', { method: 'POST', body: { refreshToken, companyId }, auth: false }),
+    api<AuthResponse>('/v1/auth/refresh', { method: 'POST', body: { refreshToken, companyId }, auth: false, timeoutMs: WAKE_TIMEOUT_MS }),
   logout: (refreshToken: string, companyId: string, reason?: 'switch') =>
     api<void>('/v1/auth/logout', {
       method: 'POST', body: { refreshToken, companyId }, auth: false, query: { reason }, timeoutMs: 5000,

@@ -84,29 +84,17 @@ function patchItemEverywhere(qc: ReturnType<typeof useQueryClient>, cid: string,
   qc.setQueryData<Item>(qk.item(cid, id), (i) => (i ? patch(i) : i));
 }
 
-export function useCreateItem() {
+/**
+ * `onError` is passed here, not to `mutate()`: React Query drops `mutate()` callbacks once
+ * the screen is closed, and a failed save must never go unnoticed.
+ */
+export function useCreateItem({ onError }: { onError: (e: unknown) => void }) {
   const cid = useCid();
   const qc = useQueryClient();
-  const user = useSession((s) => s.session?.user);
   return useMutation({
     mutationFn: (input: ItemInput) => api<{ data: Item }>('/v1/items', { method: 'POST', body: input }).then((r) => r.data),
-    // Optimistic: the new item appears at the top of the default list immediately.
-    onMutate: async (input) => {
-      const key = qk.items(cid, { scope: 'all' });
-      await qc.cancelQueries({ queryKey: key });
-      const prev = qc.getQueryData<InfiniteData<Page<Item>>>(key);
-      const temp: Item = {
-        id: `temp-${Date.now()}`, title: input.title ?? '', description: input.description ?? null, status: input.status ?? 'active',
-        priority: (input.priority as Item['priority']) ?? null, price: input.price ?? null, stock: input.stock ?? null,
-        dueDate: input.dueDate ?? null, imageUrl: null, attributes: input.attributes ?? {}, category: null, assignee: null,
-        wishlisted: false, createdBy: { id: user?.id ?? '', name: user?.name ?? '' }, createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      if (prev) qc.setQueryData(key, { ...prev, pages: [{ ...prev.pages[0], data: [temp, ...prev.pages[0].data] }, ...prev.pages.slice(1)] });
-      return { prev, key };
-    },
-    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(ctx.key, ctx.prev),
-    onSettled: () => {
+    onError,
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.itemsRoot(cid) });
       qc.invalidateQueries({ queryKey: qk.dashboard(cid) });
       qc.invalidateQueries({ queryKey: qk.reports(cid) });

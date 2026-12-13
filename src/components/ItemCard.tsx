@@ -20,17 +20,16 @@ type Props = {
 /** One card, three personalities: product (pricing), task (assignment) or course (attributes). */
 export const ItemCard = memo(function ItemCard({ item, mode, pricing, wishlist, onPress, onToggleWishlist }: Props) {
   const t = useTheme();
-  const pending = item.id.startsWith('temp-');
   const due = mode === 'tasks' ? relativeDue(item.dueDate) : null;
   const a = item.attributes;
 
   return (
     <PressableScale
-      onPress={() => !pending && onPress(item)}
+      onPress={() => onPress(item)}
       scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={item.title}
-      style={[styles.card, { backgroundColor: t.colors.card, opacity: pending ? 0.6 : 1 }, t.shadow.card]}>
+      style={[styles.card, { backgroundColor: t.colors.card }, t.shadow.card]}>
       <View style={[styles.thumb, { backgroundColor: t.colors.primarySoft }]}>
         <Ionicons name={categoryIcon(item.category?.name) as never} size={24} color={t.colors.primaryInk} />
       </View>
