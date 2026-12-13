@@ -33,7 +33,10 @@ export const Input = forwardRef<React.ComponentRef<typeof TextInput>, Props>(fun
           {label}
         </T>
       )}
+      {/* collapsable={false}: on Android the focus shadow would otherwise move the TextInput to a new
+          native parent, which drops focus and closes the keyboard as soon as it opens. */}
       <View
+        collapsable={false}
         style={[
           styles.field,
           { borderColor, backgroundColor: bg, minHeight: multiline ? 110 : 54, alignItems: multiline ? 'flex-start' : 'center' },
