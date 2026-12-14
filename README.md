@@ -13,6 +13,30 @@ runtime — **no rebuild** to add a company, re-brand it or switch a feature on 
 
 ---
 
+## Screenshots
+
+Taken from the web build of this same code at phone size (390 × 844), using the live API and demo data.
+
+**One app, branded at runtime**
+
+| Choose a company | Aster login | Northstar login | Vertex login |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/select-company.png" width="200" alt="Choose a company"> | <img src="docs/screenshots/login-aster.png" width="200" alt="Aster login"> | <img src="docs/screenshots/login-north.png" width="200" alt="Northstar login"> | <img src="docs/screenshots/login-vertex.png" width="200" alt="Vertex login"> |
+
+**Home for each company, and the Super Admin console**
+
+| Aster home (User) | Northstar home (User Admin) | Vertex home (User) | Manage (Super Admin) |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/aster-home.png" width="200" alt="Aster home (User)"> | <img src="docs/screenshots/north-home.png" width="200" alt="Northstar home (User Admin)"> | <img src="docs/screenshots/vertex-home.png" width="200" alt="Vertex home (User)"> | <img src="docs/screenshots/super-manage.png" width="200" alt="Manage (Super Admin)"> |
+
+**Different items and features**
+
+| Aster products | Product detail with wishlist | Northstar tasks | Vertex reports |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/aster-products.png" width="200" alt="Aster products"> | <img src="docs/screenshots/aster-detail.png" width="200" alt="Product detail with wishlist"> | <img src="docs/screenshots/north-tasks.png" width="200" alt="Northstar tasks"> | <img src="docs/screenshots/vertex-reports.png" width="200" alt="Vertex reports"> |
+
+---
+
 ## Demo companies
 
 | Code | Company | Brand | Items | What is different |
